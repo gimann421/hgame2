@@ -18,8 +18,8 @@
 <div id="sky" aria-hidden="true"></div>
 <div id="app">
   <header id="top">
-    <div id="bestBox"><span class="crown">👑</span><span id="best">0</span></div>
-    <div id="scoreBox"><span id="score">0</span></div>
+    <div id="bestBox" role="button" aria-label="High score"><span class="crown">👑</span><span id="best">0</span></div>
+    <div id="scoreBox" role="button" aria-label="Score"><span id="score">0</span></div>
     <div id="buttons">
       <button id="surpriseBtn" class="roundBtn" aria-label="Surprise me">🎲</button>
       <button id="gearBtn" class="roundBtn" aria-label="Settings">⚙️</button>
@@ -40,6 +40,14 @@
 </div>
 <div id="drag" aria-hidden="true"></div>
 <div id="popLayer" aria-hidden="true"></div>
+<div id="celebrate" class="hidden" aria-live="polite">
+  <canvas id="fireworks"></canvas>
+  <div class="celeText">
+    <div class="celeCrown">👑</div>
+    <div class="celeTitle">NEW HIGH SCORE!</div>
+    <div id="celebrateNum">0</div>
+  </div>
+</div>
 
 <div id="settings" class="sheet hidden">
   <div class="card">

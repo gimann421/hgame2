@@ -215,8 +215,14 @@
     gained += lineGain;
     S.score += gained;
     if (S.score > S.best) {
+      const prevBest = S.best;
       S.best = S.score;
-      if (!S.bestBeaten && S.score > 0) { S.bestBeaten = true; celebrateBest(); }
+      if (!S.bestBeaten && S.score > 0) {
+        S.bestBeaten = true;
+        celebrateBest();
+        // The big show only when there was a real high score to beat.
+        if (prevBest > 0) bigCelebration(S.score);
+      }
     }
     S.tray[i] = null;
     if (S.tray.every(x => !x)) newTray();
@@ -270,6 +276,34 @@
     bb.classList.remove('newBest'); void bb.offsetWidth; bb.classList.add('newBest');
     const rc = bb.getBoundingClientRect();
     Draw.sparkleBurst(popEl, rc.left + 20, rc.top + rc.height / 2, 12, ['#fff3b8', '#ffd86b', '#fff']);
+  }
+
+  // ---------- NEW HIGH SCORE: fireworks, sparkles everywhere, voice ----------
+  let celebrating = false;
+  function bigCelebration(score) {
+    if (celebrating) return;
+    celebrating = true;
+    const box = $('celebrate');
+    $('celebrateNum').textContent = score;
+    box.classList.remove('hidden', 'out');
+    void box.offsetWidth;
+    box.classList.add('show');
+    Music.sfx.fanfare();
+    Music.say('High score! ' + score + '!', 1.25);
+    Draw.fireworks($('fireworks'), 4200);
+    const W = window.innerWidth, H = window.innerHeight;
+    for (let i = 0; i < 16; i++) {
+      setTimeout(() => Draw.sparkleBurst(popEl, W * (0.08 + Math.random() * 0.84), H * (0.08 + Math.random() * 0.84), 10,
+        ['#fff', '#ffe08a', '#ffb3e0', '#e6d4ff', '#ffd86b']), i * 220);
+    }
+    setTimeout(() => box.classList.add('out'), 3800);
+    setTimeout(() => { box.classList.add('hidden'); box.classList.remove('show', 'out'); celebrating = false; }, 4500);
+  }
+
+  // ---------- tap a score to hear it ----------
+  function readScore(el, text) {
+    el.classList.remove('saying'); void el.offsetWidth; el.classList.add('saying');
+    Music.say(text);
   }
 
   // ---------- no room left: game over ----------
@@ -471,6 +505,8 @@
     $('closeSettings').onclick = closeSettings;
     $('settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
     $('surpriseBtn').onclick = surprise;
+    $('scoreBox').addEventListener('click', () => readScore($('score'), String(S.score)));
+    $('bestBox').addEventListener('click', () => readScore($('bestBox'), 'High score, ' + S.best));
     $('sweepBtn').onclick = magicSweep;
     $('againBtn').onclick = newGame;
   }
@@ -501,5 +537,5 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { endDrag(true); save(); } });
 
   // For automated tests only.
-  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep };
+  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep, bigCelebration };
 })();

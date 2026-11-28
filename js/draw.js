@@ -105,5 +105,55 @@
     }
   }
 
-  window.Draw = { block, piece, sparkleBurst, floatText, sky, starSVG, colorVars };
+  // Fireworks on a full-screen canvas for `ms` milliseconds.
+  function fireworks(canvas, ms) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = window.innerWidth, H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const g = canvas.getContext('2d');
+    g.scale(dpr, dpr);
+    const cols = ['#ff6fb5', '#ff3d9e', '#c7a2ff', '#9a52f0', '#ffcb47', '#ffffff', '#f5a0a6', '#e04ee0', '#fff3b8'];
+    const parts = [], rockets = [];
+    const start = performance.now();
+    let lastLaunch = 0;
+    for (let i = 0; i < 4; i++) launch();
+    function launch() {
+      rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H + 10, vy: -(H * 0.012 + Math.random() * H * 0.006),
+        top: H * (0.12 + Math.random() * 0.35), c: cols[Math.floor(Math.random() * cols.length)] });
+    }
+    function burst(x, y, c) {
+      const n = 60 + Math.floor(Math.random() * 30), c2 = cols[Math.floor(Math.random() * cols.length)];
+      const sp = Math.min(W, H) * 0.0105;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, v = sp * (0.5 + Math.random() * 0.6);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: i % 3 ? c : c2, s: 2 + Math.random() * 2.5 });
+      }
+    }
+    function frame(now) {
+      const t = now - start;
+      g.clearRect(0, 0, W, H);
+      if (t < ms - 1200 && now - lastLaunch > 260) { launch(); if (Math.random() < 0.5) launch(); lastLaunch = now; }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.y += r.vy;
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(r.x, r.y, 3, 0, 7); g.fill();
+        g.fillStyle = r.c; g.globalAlpha = 0.5; g.fillRect(r.x - 1, r.y, 2, 14); g.globalAlpha = 1;
+        if (r.y <= r.top) { burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+      }
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.06; p.life -= 0.014;
+        if (p.life <= 0) { parts.splice(i, 1); continue; }
+        g.globalAlpha = Math.max(0, p.life);
+        g.fillStyle = p.c;
+        g.beginPath(); g.arc(p.x, p.y, p.s * (0.6 + p.life * 0.6), 0, 7); g.fill();
+        if (Math.random() < 0.15) { g.fillStyle = '#fff'; g.fillRect(p.x - 1, p.y - 1, 2, 2); }
+      }
+      g.globalAlpha = 1;
+      if (t < ms) requestAnimationFrame(frame); else g.clearRect(0, 0, W, H);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  window.Draw = { fireworks, block, piece, sparkleBurst, floatText, sky, starSVG, colorVars };
 })();

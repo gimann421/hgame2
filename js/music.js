@@ -60,6 +60,16 @@
       const t = ctx.currentTime, notes = [72, 76, 79, 84, 79, 84, 88];
       notes.forEach((n, i) => tone(freq(n), t + i * 0.11, 0.4, 'triangle', 0.12));
     },
+    fanfare() {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      [[72,0],[76,.12],[79,.24],[84,.36],[79,.6],[84,.72],[88,.84],[91,1.0]].forEach(([n, d], i) => {
+        tone(freq(n), t + d, i === 7 ? 1.1 : 0.35, 'triangle', 0.16);
+        tone(freq(n + 12), t + d, 0.25, 'sine', 0.05);
+      });
+      [[60,64,67],[65,69,72],[67,71,74],[72,76,79]].forEach((ch, i) => ch.forEach(n => tone(freq(n), t + i * 0.32, 0.6, 'sine', 0.07)));
+      for (let i = 0; i < 24; i++) tone(freq(96 + (i * 7) % 12), t + 0.3 + i * 0.07, 0.15, 'sine', 0.03);
+    },
     magic() {
       if (!ok()) return;
       const t = ctx.currentTime;
@@ -111,7 +121,30 @@
   });
   window.addEventListener('pageshow', () => { if (ctx) wake(); });
 
+  // Spoken words use the iPad's own built-in voice (works offline).
+  let voice = null;
+  function pickVoice() {
+    try {
+      const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      const en = vs.filter(v => /^en/i.test(v.lang));
+      voice = en.find(v => /samantha|karen|moira|tessa|female/i.test(v.name)) || en.find(v => v.localService) || en[0] || null;
+    } catch (e) { voice = null; }
+  }
+  if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+  function say(text, pitch) {
+    if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = (voice && voice.lang) || 'en-US';
+      u.rate = 0.95; u.pitch = pitch || 1.15; u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch (e) { /* no voice available: stay quiet */ }
+  }
+
   window.Music = {
+    say,
     wake, sfx,
     state() { return ctx ? ctx.state : 'none'; },
     setSound(on) { soundOn = !!on; },
