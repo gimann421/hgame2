@@ -2,6 +2,10 @@
 window.GAME_DATA = {
   size: 8,
 
+  // When nothing fits: false = plain game over (like the video).
+  // true = also offer "Magic sweep & keep going" (clears some lines, keeps the score).
+  magicSweep: false,
+
   // Block colors: every one is pink, purple, silver or gold. b = main, l = light edge, d = dark edge.
   colors: [
     { name: 'Bubblegum',  b: '#ff6fb5', l: '#ffc6e3', d: '#d23a84' },

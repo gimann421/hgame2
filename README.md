@@ -9,8 +9,8 @@ A block puzzle game for the iPad (and iPhone), in pink, purple, silver and gold.
 - Clear lines on back-to-back turns for a **combo** (the board lights up and the score turns rainbow).
 - When all three pieces are used, three new ones arrive.
 - The 👑 number is the best score ever.
-- If no piece fits, there's no "game over": she gets a celebration with her score, then can pick
-  **🪄 Magic sweep & keep going** (clears some lines and keeps the score) or **🌸 New game**.
+- When no piece fits, it's game over: it shows her score and best, and **🌸 Play again** starts a new board.
+  (A "Magic sweep & keep going" option is built in but switched off; set `magicSweep: true` in `js/data.js` to bring it back.)
 - 🎲 picks a surprise color theme. ⚙️ has sounds, music (3 songs or 🔀 mix it up), color themes,
   her name, and New game (tap twice).
 

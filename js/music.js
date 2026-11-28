@@ -107,10 +107,13 @@
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) { stopMusic(); ctx.suspend && ctx.suspend().catch(() => {}); }
+    else wake();
   });
+  window.addEventListener('pageshow', () => { if (ctx) wake(); });
 
   window.Music = {
     wake, sfx,
+    state() { return ctx ? ctx.state : 'none'; },
     setSound(on) { soundOn = !!on; },
     setMusic(on) { musicOn = !!on; if (on) { wake(); } else stopMusic(); },
     setSong(i, isMix) { mix = !!isMix; if (i >= 0 && i < D.songs.length) { songIndex = i; step = 0; } },

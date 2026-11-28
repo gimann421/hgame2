@@ -272,7 +272,8 @@
     Draw.sparkleBurst(popEl, rc.left + 20, rc.top + rc.height / 2, 12, ['#fff3b8', '#ffd86b', '#fff']);
   }
 
-  // ---------- no room left: celebrate, never "lose" ----------
+  // ---------- no room left: game over ----------
+  // GAME_DATA.magicSweep turns the "Magic sweep & keep going" button back on.
   let stuckTimer = null;
   function checkStuck() {
     clearTimeout(stuckTimer);
@@ -282,9 +283,11 @@
   }
   function showStuck() {
     const nm = S.settings.name.trim();
-    $('stuckTitle').textContent = nm ? 'Wow, ' + nm + '!' : 'Wow, amazing!';
+    $('stuckTitle').textContent = 'Game over';
+    $('stuckName').textContent = nm ? 'Great game, ' + nm + '!' : 'Great game!';
     $('stuckScore').textContent = S.score;
-    $('stuckBest').textContent = (S.bestBeaten && S.score === S.best) ? '👑 New best score! 👑' : 'The board is full of sparkles!';
+    $('stuckBest').textContent = (S.bestBeaten && S.score === S.best) ? '👑 New best score! 👑' : '👑 Best: ' + S.best;
+    $('sweepBtn').hidden = !D.magicSweep;
     $('stuck').classList.remove('hidden');
     Music.sfx.cheer();
   }
@@ -391,7 +394,7 @@
     });
   });
   window.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { e.preventDefault(); moveDrag(e.clientX, e.clientY); } }, { passive: false });
-  window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) endDrag(false); });
+  window.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) { moveDrag(e.clientX, e.clientY); endDrag(false); } });
   window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(true); });
 
   // ---------- taps, sparkles, iOS guards ----------
