@@ -300,7 +300,7 @@
     setTimeout(() => Music.woo(), 300);
     let undone = false;
     unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
-    celeWords = [['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]];
+    celeWords = [['Woo hoo!', 1.45, 1.05], ['New high score!', 1.35, 1.05], [String(score) + '!', 1.25, 0.95], ['You are amazing!', 1.4, 1.0]];
     celeSpoken = false;
     // the big 👆 button says it (and says it again on each press)
     $('hearBtn').hidden = !Music.canSpeak();
@@ -559,8 +559,8 @@
     $('closeSettings').onclick = closeSettings;
     $('settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
     $('surpriseBtn').onclick = surprise;
-    $('scoreBox').addEventListener('click', () => readScore($('score'), [[String(S.score) + '!', 1.7, 1.05]]));
-    $('bestBox').addEventListener('click', () => readScore($('bestBox'), [['High score!', 1.8, 1.1], [String(S.best) + '!', 1.6, 1.0]]));
+    $('scoreBox').addEventListener('click', () => readScore($('score'), [[String(S.score) + '!', 1.3, 1.0]]));
+    $('bestBox').addEventListener('click', () => readScore($('bestBox'), [['High score!', 1.35, 1.05], [String(S.best) + '!', 1.25, 0.95]]));
     $('sweepBtn').onclick = magicSweep;
     $('againBtn').onclick = newGame;
   }

@@ -1,5 +1,5 @@
 // Bump VERSION on every change that goes live.
-const VERSION = 'sparkle-blocks-v9';
+const VERSION = 'sparkle-blocks-v10';
 const FILES = ['./', 'index.html', 'style.css', 'js/data.js', 'js/draw.js', 'js/music.js', 'js/app.js',
   'manifest.webmanifest', 'icon.png', 'icon-192.png', 'icon-512.png'];
 
