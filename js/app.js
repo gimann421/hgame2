@@ -300,7 +300,7 @@
     setTimeout(() => Music.woo(), 300);
     let undone = false;
     unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
-    celeWords = [['Woo hoo!', 1.45, 1.05], ['New high score!', 1.35, 1.05], [String(score) + '!', 1.25, 0.95], ['You are amazing!', 1.4, 1.0]];
+    celeWords = [['New high score!', 1.35, 1.05], [String(score) + '!', 1.25, 0.95]];
     celeSpoken = false;
     // the big 👆 button says it (and says it again on each press)
     $('hearBtn').hidden = !Music.canSpeak();
