@@ -130,7 +130,9 @@
     try {
       const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
       const en = vs.filter(v => /^en/i.test(v.lang));
-      const score = v => (/premium/i.test(v.name) ? 40 : 0) + (/enhanced/i.test(v.name) ? 30 : 0) +
+      // iPhones put "premium"/"enhanced"/"compact" in the voice's id, not always in its name
+      const id = v => v.name + ' ' + (v.voiceURI || '');
+      const score = v => (/premium/i.test(id(v)) ? 40 : 0) + (/enhanced/i.test(id(v)) ? 30 : 0) - (/compact/i.test(id(v)) ? 5 : 0) +
         (NICE.test(v.name) ? 10 : 0) + (/en[-_]US/i.test(v.lang) ? 3 : 0) + (v.localService ? 2 : 0) -
         (/compact|eloquence|grandma|grandpa|rocko|shelley|flo|reed|sandy|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy/i.test(v.name) ? 50 : 0);
       voice = en.sort((a, b) => score(b) - score(a))[0] || null;
@@ -139,17 +141,19 @@
   if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
 
   // say() takes either text or a list of [text, pitch, rate] parts, spoken one after another.
-  // Varying pitch and speed per phrase makes the voice sound lively instead of flat.
+  // A little extra pitch sounds cheerful; too much (near 2) makes the iPhone voice sound robotic.
   function say(parts, onDone) {
     if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onDone) onDone(); return; }
-    if (typeof parts === 'string') parts = [[parts, 1.5, 1.05]];
+    if (typeof parts === 'string') parts = [[parts, 1.25, 1.0]];
+    // iPhones often list their voices late (and don't always say so), so look again if needed.
+    if (!voice) pickVoice();
     const go = () => {
       try {
         parts.forEach(([text, pitch, rate], i) => {
           const u = new SpeechSynthesisUtterance(text);
           if (voice) u.voice = voice;
           u.lang = (voice && voice.lang) || 'en-US';
-          u.pitch = Math.min(2, pitch || 1.5); u.rate = rate || 1.05; u.volume = 1;
+          u.pitch = Math.min(2, pitch || 1.25); u.rate = rate || 1.0; u.volume = 1;
           if (i === parts.length - 1 && onDone) { u.onend = onDone; u.onerror = onDone; }
           speechSynthesis.speak(u);
         });
