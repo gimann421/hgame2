@@ -182,18 +182,31 @@ body.landscape .slot { width: calc(var(--mini) * 6); height: calc(var(--boardSiz
 #stuckBest { font-size: 22px; font-weight: 800; min-height: 1.3em; color: #c07a10; }
 
 /* ---------- new high score celebration ---------- */
-#celebrate { position: fixed; inset: 0; z-index: 35; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+#celebrate { position: fixed; inset: 0; z-index: 35; pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; overflow: hidden; }
 #celebrate.hidden { display: none; }
-#celebrate::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255,240,180,.45), rgba(120,30,140,.35) 70%); opacity: 0; transition: opacity .4s; }
+#celebrate::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(255,240,190,.35), rgba(70,10,90,.78) 75%); opacity: 0; transition: opacity .5s; }
 #celebrate.show::before { opacity: 1; }
 #celebrate.out { opacity: 0; transition: opacity .6s; }
 #fireworks { position: absolute; inset: 0; width: 100%; height: 100%; }
-.celeText { position: relative; text-align: center; animation: celeIn .8s cubic-bezier(.2,1.6,.4,1) both; }
-.celeCrown { font-size: clamp(60px, 16vmin, 140px); filter: drop-shadow(0 0 20px #ffe27a); animation: bump 1s ease-in-out infinite; }
-.celeTitle { font-weight: 900; font-size: clamp(34px, 9vmin, 88px); line-height: 1.05; letter-spacing: .02em;
-  background: linear-gradient(90deg, #fff6c2, #ffd86b, #ffb3e0, #ffffff, #ffd86b); background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.2s linear infinite;
-  filter: drop-shadow(0 4px 0 #9c1fa3) drop-shadow(0 0 18px #fff3b8); padding: 0 12px; }
-#celebrateNum { font-weight: 900; font-size: clamp(48px, 14vmin, 140px); color: #fff; text-shadow: 0 5px 0 #b8126a, 0 0 30px #ffd1f0; }
-@keyframes celeIn { 0% { transform: scale(.2) rotate(-8deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .celeText, .celeCrown, .celeTitle { animation: none; } }
+.rays { position: absolute; left: 50%; top: 45%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; pointer-events: none; opacity: .35;
+  background: repeating-conic-gradient(from 0deg, rgba(255,240,180,.55) 0deg 8deg, transparent 8deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 55%); mask-image: radial-gradient(circle, #000 0, transparent 55%);
+  animation: spin 14s linear infinite; z-index: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.celeText { position: relative; z-index: 2; text-align: center; animation: celeIn .9s cubic-bezier(.2,1.6,.4,1) both; }
+.celeCrown { font-size: clamp(70px, 18vmin, 170px); filter: drop-shadow(0 0 24px #ffe27a); animation: crownBob 1.4s ease-in-out infinite; }
+@keyframes crownBob { 0%,100% { transform: translateY(0) rotate(-6deg) scale(1); } 50% { transform: translateY(-10px) rotate(6deg) scale(1.08); } }
+.celeTitle { font-weight: 900; font-size: clamp(30px, min(10vmin, 8.6vw), 100px); text-wrap: balance; line-height: 1.05; letter-spacing: .02em;
+  background: linear-gradient(90deg, #fff6c2, #ffd86b, #ffb3e0, #ffffff, #e7c8ff, #ffd86b); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.2s linear infinite, pulse 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 4px 0 #9c1fa3) drop-shadow(0 0 22px #fff3b8); padding: 0 12px; }
+@keyframes pulse { 50% { transform: scale(1.06); } }
+#celebrateNum { font-weight: 900; font-size: clamp(56px, 16vmin, 160px); color: #fff; text-shadow: 0 6px 0 #b8126a, 0 0 36px #ffd1f0, 0 0 70px #ffcb47; animation: pulse 1.6s ease-in-out infinite .3s; }
+.tapHint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 5vh); z-index: 2; text-align: center;
+  font-weight: 900; font-size: clamp(20px, 4.5vmin, 36px); color: #fff; text-shadow: 0 2px 0 #9c1fa3, 0 0 14px #ffd1f0;
+  opacity: 0; transition: opacity .6s; }
+#celebrate.canClose .tapHint { opacity: 1; animation: hintBob 1.2s ease-in-out infinite; }
+@keyframes hintBob { 50% { transform: translateY(-6px); } }
+@keyframes celeIn { 0% { transform: scale(.2) rotate(-10deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+#popLayer { z-index: 36; }
+@media (prefers-reduced-motion: reduce) { .celeText, .celeCrown, .celeTitle, .rays, #celebrateNum { animation: none; } }

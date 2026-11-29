@@ -278,27 +278,45 @@
     Draw.sparkleBurst(popEl, rc.left + 20, rc.top + rc.height / 2, 12, ['#fff3b8', '#ffd86b', '#fff']);
   }
 
-  // ---------- NEW HIGH SCORE: fireworks, sparkles everywhere, voice ----------
-  let celebrating = false;
+  // ---------- NEW HIGH SCORE: a big show that stays until she taps ----------
+  let show = null, showOpenedAt = 0, sparkleTimer = null, boomTimer = 0, launchTimer = 0;
   function bigCelebration(score) {
-    if (celebrating) return;
-    celebrating = true;
+    if (show) return;
     const box = $('celebrate');
     $('celebrateNum').textContent = score;
-    box.classList.remove('hidden', 'out');
+    box.classList.remove('hidden', 'out', 'canClose');
     void box.offsetWidth;
     box.classList.add('show');
+    showOpenedAt = performance.now();
     Music.sfx.fanfare();
-    Music.say('High score! ' + score + '!', 1.25);
-    Draw.fireworks($('fireworks'), 4200);
-    const W = window.innerWidth, H = window.innerHeight;
-    for (let i = 0; i < 16; i++) {
-      setTimeout(() => Draw.sparkleBurst(popEl, W * (0.08 + Math.random() * 0.84), H * (0.08 + Math.random() * 0.84), 10,
-        ['#fff', '#ffe08a', '#ffb3e0', '#e6d4ff', '#ffd86b']), i * 220);
-    }
-    setTimeout(() => box.classList.add('out'), 3800);
-    setTimeout(() => { box.classList.add('hidden'); box.classList.remove('show', 'out'); celebrating = false; }, 4500);
+    setTimeout(() => Music.woo(), 250);
+    Music.say([['Woo hoo!', 2, 1.15], ['High score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]]);
+    // Sounds are spaced out a little so many fireworks at once don't get too loud.
+    show = Draw.fireworksShow($('fireworks'), kind => {
+      const now = performance.now();
+      if (now - boomTimer > 180) { boomTimer = now; Music.boom(kind); }
+    }, () => {
+      const now = performance.now();
+      if (now - launchTimer > 200) { launchTimer = now; Music.launch(); }
+    });
+    const W = () => window.innerWidth, H = () => window.innerHeight;
+    sparkleTimer = setInterval(() => {
+      for (let k = 0; k < 2; k++) Draw.sparkleBurst(popEl, W() * (0.05 + Math.random() * 0.9), H() * (0.05 + Math.random() * 0.9), 12,
+        ['#fff', '#ffe08a', '#ffb3e0', '#e6d4ff', '#ffd86b']);
+    }, 260);
+    // ignore taps for a moment so the tap that won doesn't close it straight away
+    setTimeout(() => { if (show) box.classList.add('canClose'); }, 1500);
   }
+  function closeCelebration() {
+    if (!show || performance.now() - showOpenedAt < 1500) return;
+    const box = $('celebrate');
+    box.classList.add('out');
+    clearInterval(sparkleTimer);
+    Music.sfx.tap();
+    const s = show; show = null;
+    setTimeout(() => { s.stop(); box.classList.add('hidden'); box.classList.remove('show', 'out', 'canClose'); }, 600);
+  }
+  $('celebrate').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); closeCelebration(); });
 
   // ---------- tap a score to hear it ----------
   function readScore(el, text) {
@@ -505,8 +523,8 @@
     $('closeSettings').onclick = closeSettings;
     $('settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
     $('surpriseBtn').onclick = surprise;
-    $('scoreBox').addEventListener('click', () => readScore($('score'), String(S.score)));
-    $('bestBox').addEventListener('click', () => readScore($('bestBox'), 'High score, ' + S.best));
+    $('scoreBox').addEventListener('click', () => readScore($('score'), [[String(S.score) + '!', 1.7, 1.05]]));
+    $('bestBox').addEventListener('click', () => readScore($('bestBox'), [['High score!', 1.8, 1.1], [String(S.best) + '!', 1.6, 1.0]]));
     $('sweepBtn').onclick = magicSweep;
     $('againBtn').onclick = newGame;
   }
@@ -532,10 +550,10 @@
   renderScore(true);
   checkStuck();
   let rt = null;
-  window.addEventListener('resize', () => { endDrag(true); clearTimeout(rt); rt = setTimeout(layout, 60); });
+  window.addEventListener('resize', () => { if (show) show.resize(); endDrag(true); clearTimeout(rt); rt = setTimeout(layout, 60); });
   window.addEventListener('orientationchange', () => { endDrag(true); setTimeout(layout, 200); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { endDrag(true); save(); } });
 
   // For automated tests only.
-  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep, bigCelebration };
+  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep, bigCelebration, closeCelebration, isShowing: () => !!show };
 })();

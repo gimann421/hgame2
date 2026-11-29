@@ -9,8 +9,11 @@ A block puzzle game for the iPad (and iPhone), in pink, purple, silver and gold.
 - Clear lines on back-to-back turns for a **combo** (the board lights up and the score turns rainbow).
 - When all three pieces are used, three new ones arrive.
 - The 👑 number is the best score ever. Tap it (or the big score) to hear the number read out loud.
-- Beating the high score sets off a big celebration: fireworks, sparkles all over the screen, and a voice
-  that says "High score!" and the number (uses the iPad's built-in voice, works offline).
+- Beating the high score sets off a big show that stays until she taps: fireworks (round, ring, heart, star,
+  golden willow and crackling glitter bursts) with whistles, booms and crackles, glitter and confetti rain,
+  sparkles everywhere, a crowd "woooo!", and an excited voice: "Woo hoo! High score! (number)! You are amazing!"
+- The voice is the iPad's built-in speech (works offline). It picks the nicest English voice installed; a
+  downloaded "Premium" or "Enhanced" voice (Settings → Accessibility → Spoken Content → Voices) sounds much better.
 - When no piece fits, it's game over: it shows her score and best, and **🌸 Play again** starts a new board.
   (A "Magic sweep & keep going" option is built in but switched off; set `magicSweep: true` in `js/data.js` to bring it back.)
 - 🎲 picks a surprise color theme. ⚙️ has sounds, music (3 songs or 🔀 mix it up), color themes,
