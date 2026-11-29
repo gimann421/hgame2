@@ -294,7 +294,7 @@
     setTimeout(() => Music.woo(), 300);
     let undone = false;
     const unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
-    setTimeout(() => Music.say([['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]], unduck), 1100);
+    Music.sayOnTap([['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]], unduck);
     setTimeout(unduck, 9000);
     // Sounds are spaced out a little so many fireworks at once don't get too loud.
     show = Draw.fireworksShow($('fireworks'), kind => {
