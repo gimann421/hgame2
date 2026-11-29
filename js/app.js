@@ -288,9 +288,14 @@
     void box.offsetWidth;
     box.classList.add('show');
     showOpenedAt = performance.now();
+    // fanfare, then the crowd "woooo!", then the voice, with the fireworks turned down while she talks
+    Music.duck(true);
     Music.sfx.fanfare();
-    setTimeout(() => Music.woo(), 250);
-    Music.say([['Woo hoo!', 2, 1.15], ['High score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]]);
+    setTimeout(() => Music.woo(), 300);
+    let undone = false;
+    const unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
+    setTimeout(() => Music.say([['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]], unduck), 1100);
+    setTimeout(unduck, 9000);
     // Sounds are spaced out a little so many fireworks at once don't get too loud.
     show = Draw.fireworksShow($('fireworks'), kind => {
       const now = performance.now();
@@ -313,6 +318,7 @@
     box.classList.add('out');
     clearInterval(sparkleTimer);
     Music.sfx.tap();
+    Music.duck(false);
     const s = show; show = null;
     setTimeout(() => { s.stop(); box.classList.add('hidden'); box.classList.remove('show', 'out', 'canClose'); }, 600);
   }

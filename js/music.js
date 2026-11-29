@@ -1,7 +1,7 @@
 // Sounds and music, all made by a tiny synthesizer (no recordings).
 (function () {
   const D = window.GAME_DATA;
-  let ctx = null, master = null, musicGain = null;
+  let ctx = null, master = null, musicGain = null, fxGain = null;
   let soundOn = true, musicOn = true, songIndex = 0, mix = false;
   let timer = null, step = 0, nextTime = 0, barsPlayed = 0;
 
@@ -12,6 +12,7 @@
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination);
       musicGain = ctx.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master);
+      fxGain = ctx.createGain(); fxGain.gain.value = 0.7; fxGain.connect(master);
     } catch (e) { ctx = null; }
   }
 
@@ -137,50 +138,78 @@
   }
   if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
 
+  // iOS only lets a page talk if its first words come from a tap. So on the very first tap
+  // we say something silent; after that the game can speak whenever it wants.
+  let speechUnlocked = false;
+  function unlockSpeech() {
+    if (speechUnlocked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    speechUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  }
+  // touchend / click are the events iOS counts as a real tap for speech
+  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockSpeech, { capture: true, passive: true }));
+
   // say() takes either text or a list of [text, pitch, rate] parts, spoken one after another.
   // Varying pitch and speed per phrase makes the voice sound lively instead of flat.
-  function say(parts) {
-    if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  function say(parts, onDone) {
+    if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onDone) onDone(); return; }
     if (typeof parts === 'string') parts = [[parts, 1.5, 1.05]];
-    try {
-      speechSynthesis.cancel();
-      parts.forEach(([text, pitch, rate]) => {
-        const u = new SpeechSynthesisUtterance(text);
-        if (voice) u.voice = voice;
-        u.lang = (voice && voice.lang) || 'en-US';
-        u.pitch = Math.min(2, pitch || 1.5); u.rate = rate || 1.05; u.volume = 1;
-        speechSynthesis.speak(u);
-      });
-    } catch (e) { /* no voice available: stay quiet */ }
+    const go = () => {
+      try {
+        parts.forEach(([text, pitch, rate], i) => {
+          const u = new SpeechSynthesisUtterance(text);
+          if (voice) u.voice = voice;
+          u.lang = (voice && voice.lang) || 'en-US';
+          u.pitch = Math.min(2, pitch || 1.5); u.rate = rate || 1.05; u.volume = 1;
+          if (i === parts.length - 1 && onDone) { u.onend = onDone; u.onerror = onDone; }
+          speechSynthesis.speak(u);
+        });
+        if (speechSynthesis.paused) speechSynthesis.resume();
+      } catch (e) { if (onDone) onDone(); }
+    };
+    // Safari can drop words spoken right after cancel(), so only cancel when needed and wait a moment.
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(go, 120); }
+    else go();
   }
 
-  // A synthesized happy crowd going "wooooo!" (no recordings).
+  // Turn the fireworks and music down while the voice is talking, then back up.
+  function duck(on) {
+    if (!ctx || !fxGain) return;
+    const t = ctx.currentTime;
+    fxGain.gain.cancelScheduledValues(t); fxGain.gain.setTargetAtTime(on ? 0.18 : 0.6, t, 0.25);
+    musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(on ? 0.05 : 0.22, t, 0.25);
+  }
+
+  // A synthesized happy crowd going "woooooo!" (no recordings): many voices sliding up
+  // and down through an "oo" vowel shape, plus clapping.
   function woo(t0, dur) {
     if (!ok()) return;
     const t = t0 || ctx.currentTime;
-    dur = dur || 1.8;
-    const out = ctx.createGain(); out.gain.value = 0.9; out.connect(master);
-    const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 420; f1.Q.value = 3;
-    const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 900; f2.Q.value = 4;
-    f1.connect(out); f2.connect(out);
-    for (let i = 0; i < 9; i++) {
+    dur = dur || 2.2;
+    const out = ctx.createGain(); out.gain.value = 1.4; out.connect(master);
+    const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 340; f1.Q.value = 2;
+    const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 820; f2.Q.value = 3;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    f1.connect(lp); f2.connect(lp); lp.connect(out);
+    for (let i = 0; i < 14; i++) {
       const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sawtooth';
-      const base = 330 + Math.random() * 260, d = Math.random() * 0.12;
+      o.type = i % 3 ? 'sawtooth' : 'triangle';
+      const base = (i % 2 ? 230 : 340) * (0.9 + Math.random() * 0.25), d = Math.random() * 0.18;
       o.frequency.setValueAtTime(base, t + d);
-      o.frequency.exponentialRampToValueAtTime(base * 1.9, t + d + 0.35);
-      o.frequency.exponentialRampToValueAtTime(base * 1.55, t + d + dur * 0.6);
-      o.frequency.exponentialRampToValueAtTime(base * 0.9, t + d + dur);
-      lfo.frequency.value = 5 + Math.random() * 2; lg.gain.value = base * 0.03;
+      o.frequency.exponentialRampToValueAtTime(base * 2.0, t + d + 0.45);
+      o.frequency.exponentialRampToValueAtTime(base * 1.8, t + d + dur * 0.55);
+      o.frequency.exponentialRampToValueAtTime(base * 1.0, t + d + dur);
+      lfo.frequency.value = 5 + Math.random() * 2.5; lg.gain.value = base * 0.035;
       lfo.connect(lg); lg.connect(o.frequency);
       g.gain.setValueAtTime(0.0001, t + d);
-      g.gain.exponentialRampToValueAtTime(0.05, t + d + 0.12);
-      g.gain.setValueAtTime(0.05, t + d + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.07, t + d + 0.15);
+      g.gain.setValueAtTime(0.07, t + d + dur * 0.7);
       g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
       o.connect(g); g.connect(i % 2 ? f1 : f2);
       o.start(t + d); lfo.start(t + d); o.stop(t + d + dur + 0.1); lfo.stop(t + d + dur + 0.1);
     }
-    noise(t, dur + 0.8, 0.12, 2500, 1.5); // cheering/clapping hiss
+    // soft clapping: little muffled pats
+    for (let i = 0; i < 40; i++) noise(t + 0.2 + Math.random() * (dur + 0.6), 0.06, 0.05 + Math.random() * 0.04, 1200 + Math.random() * 600, 1.4, master);
   }
   let noiseBuf = null;
   function ensureNoise() {
@@ -189,7 +218,7 @@
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  function noise(t, dur, vol, freqHz, q) {
+  function noise(t, dur, vol, freqHz, q, dest) {
     if (!ctx) return;
     ensureNoise();
     const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -198,7 +227,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.05);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(master);
+    src.connect(f); f.connect(g); g.connect(dest || fxGain || master);
     src.start(t); src.stop(t + dur + 0.05);
   }
   // Firework sounds, all synthesized: a whistling launch, a deep boom, then crackles.
@@ -213,44 +242,43 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(master);
+    src.connect(f); f.connect(g); g.connect(fxGain || master);
     src.start(t); src.stop(t + dur + 0.05);
   }
   function launch() {
     if (!ok()) return;
     const t = ctx.currentTime, dur = 0.7 + Math.random() * 0.4;
-    // whistle: a rising, slightly wobbly tone
+    // whistle: a gentle rising tone
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine';
-    const f0 = 900 + Math.random() * 500;
+    const f0 = 700 + Math.random() * 400;
     o.frequency.setValueAtTime(f0, t);
-    o.frequency.exponentialRampToValueAtTime(f0 * 2.4, t + dur);
+    o.frequency.exponentialRampToValueAtTime(f0 * 2.2, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.035, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.03, t + 0.1);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
-    // the "fssss" of the rocket
-    noise(t, dur, 0.05, 3000, 0.7);
+    o.connect(g); g.connect(fxGain); o.start(t); o.stop(t + dur + 0.05);
+    // a soft "whoosh" as it goes up
+    noiseLP(t, dur, 0.06, 900, 400);
   }
   function boom(kind) {
     if (!ok()) return;
     const t = ctx.currentTime;
-    // deep thump you feel more than hear
-    tone(90 + Math.random() * 30, t, 0.9, 'sine', 0.45, null, 32);
-    // the bang itself: bright noise that darkens as it echoes away
-    noiseLP(t, 1.6 + Math.random() * 0.6, 0.55, 2600, 120);
-    noiseLP(t + 0.09, 1.2, 0.15, 900, 90); // echo
-    // crackles: lots of tiny pops spread out after the bang
-    const n = kind === 'glitter' ? 40 : kind === 'willow' ? 6 : 18;
+    // deep, round thump
+    tone(85 + Math.random() * 25, t, 1.0, 'sine', 0.5, fxGain, 35);
+    // the bang: warm, muffled noise that fades like an echo across the sky
+    noiseLP(t, 1.5 + Math.random() * 0.5, 0.4, 1100, 90);
+    noiseLP(t + 0.12, 1.1, 0.12, 500, 70);
+    // sparkle: soft little chimes instead of harsh crackles
+    const n = kind === 'glitter' ? 14 : kind === 'willow' ? 4 : 7;
     for (let i = 0; i < n; i++) {
-      const d = 0.35 + Math.random() * (kind === 'glitter' ? 1.6 : 1.0);
-      noise(t + d, 0.02 + Math.random() * 0.03, 0.12 + Math.random() * 0.12, 2500 + Math.random() * 5000, 1.2);
+      const d = 0.3 + Math.random() * (kind === 'glitter' ? 1.4 : 0.9);
+      tone(1800 + Math.random() * 1800, t + d, 0.25 + Math.random() * 0.2, 'sine', 0.012 + Math.random() * 0.012, fxGain);
     }
-    if (kind === 'willow') noise(t + 0.3, 2.2, 0.05, 5000, 0.5); // long sizzle
   }
 
   window.Music = {
-    say, woo: () => woo(), boom, launch,
+    say, woo: () => woo(), boom, launch, duck,
     wake, sfx,
     state() { return ctx ? ctx.state : 'none'; },
     setSound(on) { soundOn = !!on; },
