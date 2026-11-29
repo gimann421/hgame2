@@ -302,11 +302,15 @@
     unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
     celeWords = [['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]];
     celeSpoken = false;
-    if (isIOS || !Music.canSpeak()) {
+    setHint('✨ Tap to keep playing ✨');
+    // The announcer voice plays right with the "woooo", on the winning drop.
+    if (Music.announceHighScore(score, 0.9, unduck)) {
+      celeSpoken = true;
+    } else if (isIOS || !Music.canSpeak()) {
+      // clips not loaded (very rare): fall back to the reading voice on her first tap
       setHint('👆 Tap to hear your score! 👆');
       box.classList.add('canClose');
     } else {
-      setHint('✨ Tap to keep playing ✨');
       setTimeout(() => { if (show && !celeSpoken) { celeSpoken = true; Music.say(celeWords, unduck); } }, 1100);
     }
     setTimeout(unduck, 9000);
@@ -355,9 +359,9 @@
   $('celebrate').addEventListener('click', e => { e.stopPropagation(); celebrationTap(); });
 
   // ---------- tap a score to hear it ----------
-  function readScore(el, text) {
+  function readScore(el, n, isBest) {
     el.classList.remove('saying'); void el.offsetWidth; el.classList.add('saying');
-    Music.say(text);
+    Music.readNumber(n, isBest);
   }
 
   // ---------- no room left: game over ----------
@@ -559,8 +563,8 @@
     $('closeSettings').onclick = closeSettings;
     $('settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
     $('surpriseBtn').onclick = surprise;
-    $('scoreBox').addEventListener('click', () => readScore($('score'), [[String(S.score) + '!', 1.7, 1.05]]));
-    $('bestBox').addEventListener('click', () => readScore($('bestBox'), [['High score!', 1.8, 1.1], [String(S.best) + '!', 1.6, 1.0]]));
+    $('scoreBox').addEventListener('click', () => readScore($('score'), S.score, false));
+    $('bestBox').addEventListener('click', () => readScore($('bestBox'), S.best, true));
     $('sweepBtn').onclick = magicSweep;
     $('againBtn').onclick = newGame;
   }
