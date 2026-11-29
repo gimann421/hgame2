@@ -280,6 +280,12 @@
 
   // ---------- NEW HIGH SCORE: a big show that stays until she taps ----------
   let show = null, showOpenedAt = 0, sparkleTimer = null, boomTimer = 0, launchTimer = 0;
+  let celeWords = null, celeSpoken = false, unduck = () => {};
+  // iPhones and iPads only speak when the words start on a simple tap (not at the end of a drag),
+  // so there the voice plays on her first tap of the celebration screen, the same way
+  // tapping a score does. Other devices speak right away.
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function setHint(text) { $('tapHint').textContent = text; }
   function bigCelebration(score) {
     if (show) return;
     const box = $('celebrate');
@@ -293,8 +299,20 @@
     Music.sfx.fanfare();
     setTimeout(() => Music.woo(), 300);
     let undone = false;
-    const unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
-    Music.sayOnTap([['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]], unduck);
+    unduck = () => { if (!undone) { undone = true; Music.duck(false); } };
+    celeWords = [['Woo hoo!', 2, 1.15], ['New high score!', 1.8, 1.1], [String(score) + '!', 1.6, 1.0], ['You are amazing!', 1.9, 1.1]];
+    celeSpoken = false;
+    setHint('✨ Tap to keep playing ✨');
+    // The announcer voice plays right with the "woooo", on the winning drop.
+    if (Music.announceHighScore(score, 0.9, unduck)) {
+      celeSpoken = true;
+    } else if (isIOS || !Music.canSpeak()) {
+      // clips not loaded (very rare): fall back to the reading voice on her first tap
+      setHint('👆 Tap to hear your score! 👆');
+      box.classList.add('canClose');
+    } else {
+      setTimeout(() => { if (show && !celeSpoken) { celeSpoken = true; Music.say(celeWords, unduck); } }, 1100);
+    }
     setTimeout(unduck, 9000);
     // Sounds are spaced out a little so many fireworks at once don't get too loud.
     show = Draw.fireworksShow($('fireworks'), kind => {
@@ -312,8 +330,23 @@
     // ignore taps for a moment so the tap that won doesn't close it straight away
     setTimeout(() => { if (show) box.classList.add('canClose'); }, 1500);
   }
+  function celebrationTap() {
+    if (!show) return;
+    if (!celeSpoken && celeWords) {
+      // first tap: say it (this runs inside the tap, so iOS allows it)
+      celeSpoken = true;
+      Music.duck(true);
+      Music.say(celeWords, unduck);
+      const n = $('celebrateNum'); n.classList.remove('saying'); void n.offsetWidth; n.classList.add('saying');
+      setHint('✨ Tap to keep playing ✨');
+      showOpenedAt = Math.min(showOpenedAt, performance.now() - 300); // next tap after a moment closes it
+      return;
+    }
+    closeCelebration();
+  }
   function closeCelebration() {
     if (!show || performance.now() - showOpenedAt < 1500) return;
+    celeWords = null;
     const box = $('celebrate');
     box.classList.add('out');
     clearInterval(sparkleTimer);
@@ -322,12 +355,13 @@
     const s = show; show = null;
     setTimeout(() => { s.stop(); box.classList.add('hidden'); box.classList.remove('show', 'out', 'canClose'); }, 600);
   }
-  $('celebrate').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); closeCelebration(); });
+  // 'click' is a real tap on iOS (needed for the voice), same as tapping a score.
+  $('celebrate').addEventListener('click', e => { e.stopPropagation(); celebrationTap(); });
 
   // ---------- tap a score to hear it ----------
-  function readScore(el, text) {
+  function readScore(el, n, isBest) {
     el.classList.remove('saying'); void el.offsetWidth; el.classList.add('saying');
-    Music.say(text);
+    Music.readNumber(n, isBest);
   }
 
   // ---------- no room left: game over ----------
@@ -529,8 +563,8 @@
     $('closeSettings').onclick = closeSettings;
     $('settings').addEventListener('pointerdown', e => { if (e.target.id === 'settings') closeSettings(); });
     $('surpriseBtn').onclick = surprise;
-    $('scoreBox').addEventListener('click', () => readScore($('score'), [[String(S.score) + '!', 1.7, 1.05]]));
-    $('bestBox').addEventListener('click', () => readScore($('bestBox'), [['High score!', 1.8, 1.1], [String(S.best) + '!', 1.6, 1.0]]));
+    $('scoreBox').addEventListener('click', () => readScore($('score'), S.score, false));
+    $('bestBox').addEventListener('click', () => readScore($('bestBox'), S.best, true));
     $('sweepBtn').onclick = magicSweep;
     $('againBtn').onclick = newGame;
   }
@@ -561,5 +595,5 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { endDrag(true); save(); } });
 
   // For automated tests only.
-  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep, bigCelebration, closeCelebration, isShowing: () => !!show };
+  window.__game = { S, place, newGame, canPlace, fitsAnywhere, layout, save, showStuck, magicSweep, bigCelebration, closeCelebration, celebrationTap, isShowing: () => !!show };
 })();

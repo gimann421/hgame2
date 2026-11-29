@@ -22,6 +22,7 @@
     if (!ctx) return;
     if (ctx.state !== 'running') { ctx.resume().catch(() => {}); }
     if (musicOn && !timer) startMusic();
+    loadClips();
   }
 
   const freq = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -138,33 +139,9 @@
   }
   if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
 
-  // iOS only lets a page talk if its first words come from a tap. So on the very first tap
-  // we say something silent; after that the game can speak whenever it wants.
-  let speechUnlocked = false;
-  function unlockSpeech() {
-    if (speechUnlocked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    speechUnlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
-  }
-  // touchend / click are the events iOS counts as a real tap for speech. iOS only speaks
-  // when speak() is called during one of them, so words queued by sayOnTap() are spoken here.
-  let pendingSay = null, pendingTimer = null;
-  function onRealTap() {
-    unlockSpeech();
-    if (pendingSay) { const p = pendingSay; pendingSay = null; clearTimeout(pendingTimer); say(p.parts, p.onDone, true); }
-  }
-  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, onRealTap, { capture: true, passive: true }));
-  // Speak at the end of the tap that is happening right now (the drop of the winning piece).
-  // If no tap ends soon (mouse or test), speak anyway.
-  function sayOnTap(parts, onDone) {
-    pendingSay = { parts, onDone };
-    clearTimeout(pendingTimer);
-    pendingTimer = setTimeout(() => { if (pendingSay) { const p = pendingSay; pendingSay = null; say(p.parts, p.onDone); } }, 700);
-  }
-
   // say() takes either text or a list of [text, pitch, rate] parts, spoken one after another.
   // Varying pitch and speed per phrase makes the voice sound lively instead of flat.
-  function say(parts, onDone, inTap) {
+  function say(parts, onDone) {
     if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onDone) onDone(); return; }
     if (typeof parts === 'string') parts = [[parts, 1.5, 1.05]];
     const go = () => {
@@ -181,11 +158,10 @@
       } catch (e) { if (onDone) onDone(); }
     };
     // Safari can drop words spoken right after cancel(), so only cancel when needed and wait a moment.
-    // (During a tap we must speak right away, or iOS refuses.)
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-      speechSynthesis.cancel();
-      if (inTap) go(); else setTimeout(go, 120);
-    } else go();
+    // Speak straight away (iOS only allows it during the tap). If something is still talking,
+    // stop it first.
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    go();
   }
 
   // Turn the fireworks and music down while the voice is talking, then back up.
@@ -293,8 +269,72 @@
     }
   }
 
+  // ---------- announcer clips (js/voice.js), played like any other game sound ----------
+  // Unlike the iPhone's reading voice, these can play at any moment, e.g. on the winning drop.
+  const clipBufs = {};
+  let clipsLoading = false;
+  function loadClips() {
+    if (clipsLoading || !ctx || !window.VOICE_CLIPS) return;
+    clipsLoading = true;
+    Object.entries(window.VOICE_CLIPS).forEach(([key, b64]) => {
+      try {
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const done = buf => { clipBufs[key] = buf; };
+        const p = ctx.decodeAudioData(bytes.buffer, done, () => {});
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) { /* skip a broken clip */ }
+    });
+  }
+  const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  function numberWords(n) {
+    n = Math.max(0, Math.floor(n));
+    if (n >= 1000000) n = 999999;
+    const w = [];
+    const under1000 = x => {
+      if (x >= 100) { w.push(ONES[Math.floor(x / 100)], 'hundred'); x %= 100; }
+      if (x >= 20) { w.push(TENS[Math.floor(x / 10)]); x %= 10; if (x) w.push(ONES[x]); }
+      else if (x > 0) w.push(ONES[x]);
+    };
+    if (n === 0) return ['zero'];
+    if (n >= 1000) { under1000(Math.floor(n / 1000)); w.push('thousand'); n %= 1000; }
+    under1000(n);
+    return w;
+  }
+  const clipsReady = keys => keys.every(k => clipBufs[k]);
+  // Plays clip keys one after another (numbers run together a little so they flow).
+  function playClips(keys, startIn, onDone) {
+    if (!ok() || !clipsReady(keys)) return false;
+    let t = ctx.currentTime + (startIn || 0);
+    keys.forEach((k, i) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = clipBufs[k]; g.gain.value = 1.0;
+      src.connect(g); g.connect(master);
+      src.start(t);
+      const isNum = ONES.includes(k) || TENS.includes(k) || k === 'hundred' || k === 'thousand';
+      const nextIsNum = keys[i + 1] && (ONES.includes(keys[i + 1]) || TENS.includes(keys[i + 1]) || keys[i + 1] === 'hundred' || keys[i + 1] === 'thousand');
+      t += clipBufs[k].duration + (isNum && nextIsNum ? -0.03 : 0.12);
+    });
+    if (onDone) setTimeout(onDone, (t - ctx.currentTime) * 1000);
+    return true;
+  }
+  // "Woo hoo! New high score! three hundred sixty one! You are amazing!"
+  function announceHighScore(score, startIn, onDone) {
+    return playClips(['woohoo', 'newhigh', ...numberWords(score), 'amazing'], startIn, onDone);
+  }
+  // Tapping a score. Falls back to the iPhone reading voice if the clips aren't ready.
+  function readNumber(n, isBest) {
+    const keys = (isBest ? ['highscore'] : []).concat(numberWords(n));
+    if (!soundOn) return;
+    if (playClips(keys)) return;
+    say(isBest ? [['High score!', 1.8, 1.1], [String(n) + '!', 1.6, 1.0]] : [[String(n) + '!', 1.7, 1.05]]);
+  }
+
   window.Music = {
-    say, sayOnTap, woo: () => woo(), boom, launch, duck,
+    announceHighScore, readNumber, numberWords, clipsReady: () => !!window.VOICE_CLIPS && clipsReady(Object.keys(window.VOICE_CLIPS)),
+    say, canSpeak: () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance), woo: () => woo(), boom, launch, duck,
     wake, sfx,
     state() { return ctx ? ctx.state : 'none'; },
     setSound(on) { soundOn = !!on; },

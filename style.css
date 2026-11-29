@@ -42,7 +42,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #bestBox.newBest { animation: bestGlow 1.2s ease-in-out 3; }
 @keyframes bestGlow { 50% { transform: scale(1.15); filter: drop-shadow(0 0 10px #fff3b8); } }
 #scoreBox { text-align: center; cursor: pointer; }
-#bestBox.saying, #score.saying { animation: saying .6s ease-out; }
+#bestBox.saying, #score.saying, #celebrateNum.saying { animation: saying .6s ease-out; }
 @keyframes saying { 30% { transform: scale(1.2); filter: drop-shadow(0 0 12px #fff3b8); } }
 #score {
   display: inline-block; font-weight: 900; font-size: clamp(40px, 9vmin, 84px); line-height: 1.05;
@@ -205,7 +205,7 @@ body.landscape .slot { width: calc(var(--mini) * 6); height: calc(var(--boardSiz
 .tapHint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 5vh); z-index: 2; text-align: center;
   font-weight: 900; font-size: clamp(20px, 4.5vmin, 36px); color: #fff; text-shadow: 0 2px 0 #9c1fa3, 0 0 14px #ffd1f0;
   opacity: 0; transition: opacity .6s; }
-#celebrate.canClose .tapHint { opacity: 1; animation: hintBob 1.2s ease-in-out infinite; }
+#celebrate.canClose .tapHint, #celebrate .tapHint.now { opacity: 1; animation: hintBob 1.2s ease-in-out infinite; }
 @keyframes hintBob { 50% { transform: translateY(-6px); } }
 @keyframes celeIn { 0% { transform: scale(.2) rotate(-10deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
 #popLayer { z-index: 36; }
