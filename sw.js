@@ -1,6 +1,6 @@
 // Bump VERSION on every change that goes live.
-const VERSION = 'sparkle-blocks-v8';
-const FILES = ['./', 'index.html', 'style.css', 'js/data.js', 'js/voice.js', 'js/draw.js', 'js/music.js', 'js/app.js',
+const VERSION = 'sparkle-blocks-v9';
+const FILES = ['./', 'index.html', 'style.css', 'js/data.js', 'js/draw.js', 'js/music.js', 'js/app.js',
   'manifest.webmanifest', 'icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
