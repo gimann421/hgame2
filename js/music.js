@@ -138,33 +138,9 @@
   }
   if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
 
-  // iOS only lets a page talk if its first words come from a tap. So on the very first tap
-  // we say something silent; after that the game can speak whenever it wants.
-  let speechUnlocked = false;
-  function unlockSpeech() {
-    if (speechUnlocked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-    speechUnlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
-  }
-  // touchend / click are the events iOS counts as a real tap for speech. iOS only speaks
-  // when speak() is called during one of them, so words queued by sayOnTap() are spoken here.
-  let pendingSay = null, pendingTimer = null;
-  function onRealTap() {
-    unlockSpeech();
-    if (pendingSay) { const p = pendingSay; pendingSay = null; clearTimeout(pendingTimer); say(p.parts, p.onDone, true); }
-  }
-  ['touchend', 'click'].forEach(ev => document.addEventListener(ev, onRealTap, { capture: true, passive: true }));
-  // Speak at the end of the tap that is happening right now (the drop of the winning piece).
-  // If no tap ends soon (mouse or test), speak anyway.
-  function sayOnTap(parts, onDone) {
-    pendingSay = { parts, onDone };
-    clearTimeout(pendingTimer);
-    pendingTimer = setTimeout(() => { if (pendingSay) { const p = pendingSay; pendingSay = null; say(p.parts, p.onDone); } }, 700);
-  }
-
   // say() takes either text or a list of [text, pitch, rate] parts, spoken one after another.
   // Varying pitch and speed per phrase makes the voice sound lively instead of flat.
-  function say(parts, onDone, inTap) {
+  function say(parts, onDone) {
     if (!soundOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { if (onDone) onDone(); return; }
     if (typeof parts === 'string') parts = [[parts, 1.5, 1.05]];
     const go = () => {
@@ -181,11 +157,10 @@
       } catch (e) { if (onDone) onDone(); }
     };
     // Safari can drop words spoken right after cancel(), so only cancel when needed and wait a moment.
-    // (During a tap we must speak right away, or iOS refuses.)
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-      speechSynthesis.cancel();
-      if (inTap) go(); else setTimeout(go, 120);
-    } else go();
+    // Speak straight away (iOS only allows it during the tap). If something is still talking,
+    // stop it first.
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    go();
   }
 
   // Turn the fireworks and music down while the voice is talking, then back up.
@@ -294,7 +269,7 @@
   }
 
   window.Music = {
-    say, sayOnTap, woo: () => woo(), boom, launch, duck,
+    say, canSpeak: () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance), woo: () => woo(), boom, launch, duck,
     wake, sfx,
     state() { return ctx ? ctx.state : 'none'; },
     setSound(on) { soundOn = !!on; },
